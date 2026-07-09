@@ -1,7 +1,7 @@
-# ScryUI — создание кастомного экрана контейнера
+# AfterglowUI — создание кастомного экрана контейнера
 
 Этот документ показывает, как с нуля собрать экран любого механизма на движке
-ScryUI. В качестве примера — условный **металлоформовочный механизм**:
+AfterglowUI. В качестве примера — условный **металлоформовочный механизм**:
 
 ```
         ┌──────────────────── Рамка машины ────────────────────┐
@@ -38,14 +38,14 @@ ScryUI. В качестве примера — условный **металло
 Живые значения (энергия, прогресс) рисуются прямо в `onDraw`, который идёт
 **каждый кадр** — достаточно читать поле `TileEntity` во время отрисовки, и
 анимация идёт без пересборки дерева. (См. `FurnaceFireWidget`,
-`BrewProgressWidget` — реальные примеры в `com.scryui.client`.)
+`BrewProgressWidget` — реальные примеры в `com.AfterglowUI.client`.)
 
 ---
 
 ## 2. Скелет: `ModContainerScreen`
 
 Не наследуйтесь от голого `GuiContainer`. Базовый класс
-`com.scryui.client.mod.ModContainerScreen` уже даёт весь каркас экрана:
+`com.AfterglowUI.client.mod.ModContainerScreen` уже даёт весь каркас экрана:
 
 ```
 buildRoot()                       (final — фиксированный скелет)
@@ -78,33 +78,33 @@ buildRoot()                       (final — фиксированный скел
 
 ## 3. Полный пример экрана
 
-`src/main/java/com/scryui/client/MetalFormerScreen.java`:
+`src/main/java/com/AfterglowUI/client/MetalFormerScreen.java`:
 
 ```java
-package com.scryui.client;
+package com.AfterglowUI.client;
 
-import com.scryui.client.mod.ModContainerScreen;
-import com.scryui.engine.core.Widget;
-import com.scryui.engine.core.graphics.Color;
-import com.scryui.engine.core.image.Atlas;
-import com.scryui.engine.core.layout.Alignment;
-import com.scryui.engine.core.layout.Arrangement;
-import com.scryui.engine.core.layout.Box;
-import com.scryui.engine.core.layout.Column;
-import com.scryui.engine.core.layout.Row;
-import com.scryui.engine.core.modifier.ModifiedWidget;
-import com.scryui.engine.core.modifier.Modifier;
-import com.scryui.engine.core.reactive.Computed;
-import com.scryui.engine.core.widget.Bar;
-import com.scryui.engine.core.widget.ImageButton;
-import com.scryui.engine.dsl.UI;
+import com.AfterglowUI.client.mod.ModContainerScreen;
+import com.AfterglowUI.engine.core.Widget;
+import com.AfterglowUI.engine.core.graphics.Color;
+import com.AfterglowUI.engine.core.image.Atlas;
+import com.AfterglowUI.engine.core.layout.Alignment;
+import com.AfterglowUI.engine.core.layout.Arrangement;
+import com.AfterglowUI.engine.core.layout.Box;
+import com.AfterglowUI.engine.core.layout.Column;
+import com.AfterglowUI.engine.core.layout.Row;
+import com.AfterglowUI.engine.core.modifier.ModifiedWidget;
+import com.AfterglowUI.engine.core.modifier.Modifier;
+import com.AfterglowUI.engine.core.reactive.Computed;
+import com.AfterglowUI.engine.core.widget.Bar;
+import com.AfterglowUI.engine.core.widget.ImageButton;
+import com.AfterglowUI.engine.dsl.UI;
 import net.minecraft.inventory.Container;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Демонстрационный экран «металлоформовочного механизма» на движке ScryUI.
+ * Демонстрационный экран «металлоформовочного механизма» на движке AfterglowUI.
  *
  * Раскладка машины: слева сетка выхода 4×3 (слоты 0..11), в центре прогресс-бар
  * и кнопка-режим с 3 состояниями, справа сетка входа 4×3 (слоты 12..23), снизу
@@ -136,7 +136,7 @@ public final class MetalFormerScreen extends ModContainerScreen {
         // ── центр: прогресс-бар (горизонтальный, заполняется слева направо) ──
         // Bar читает прогресс из Readable<Float> — оборачиваем в Computed, чтобы
         // он перечитывался каждый кадр (значение живое).
-        Bar progress = new Bar(ScryUIAtlases.bars(), "energy_fill",
+        Bar progress = new Bar(AfterglowUIAtlases.bars(), "energy_fill",
                 Computed.of(() -> progress01()))
                 .direction(Bar.Direction.L2R)
                 .size(60f, 5f)
@@ -184,9 +184,9 @@ public final class MetalFormerScreen extends ModContainerScreen {
         // «Синхронные» = оба читают одно и то же значение energy01(), так что
         // показывают одинаковый уровень и анимируются вместе.
         Computed<Float> energy = Computed.of(() -> energy01());
-        Bar energyLeft = new Bar(ScryUIAtlases.bars(), "energy_fill", energy)
+        Bar energyLeft = new Bar(AfterglowUIAtlases.bars(), "energy_fill", energy)
                 .direction(Bar.Direction.B2T).size(5f, 60f);
-        Bar energyRight = new Bar(ScryUIAtlases.bars(), "energy_fill", energy)
+        Bar energyRight = new Bar(AfterglowUIAtlases.bars(), "energy_fill", energy)
                 .direction(Bar.Direction.B2T).size(5f, 60f);
 
         Row withEnergy = new Row();
@@ -226,7 +226,7 @@ if (c == your.mod.GuiMetalFormer.class) {
 | `ImageView(atlas, region)` | картинка | `.tint().size().sharpness(null=чёткий пиксель-арт)` |
 | `TankWidget` | бак жидкости | для флюид-машин |
 
-Бар-атлас (`ScryUIAtlases.bars()`) содержит регионы заполнения:
+Бар-атлас (`AfterglowUIAtlases.bars()`) содержит регионы заполнения:
 `energy_fill`, `energy_rf_fill`, `mana_fill`, `essence_fill`, `condenser_fill`
 (+ `*_particles_1/2` для анимации и `*_icon_full/empty` для иконок).
 
