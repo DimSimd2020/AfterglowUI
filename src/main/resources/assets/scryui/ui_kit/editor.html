@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScryUI — конструктор меню</title>
+<style>
+  :root{
+    --pink:#FF2D95; --pink-dim:#a81e63; --bg:#0a0810; --panel:#140f1c;
+    --panel2:#1c1526; --line:#2a1f38; --text:#e8e2f0; --muted:#8a7fa0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:13px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);
+       height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--panel);
+         border-bottom:1px solid var(--line)}
+  header h1{font-size:15px;color:var(--pink);letter-spacing:.5px;font-weight:600}
+  header .sp{flex:1}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+          padding:5px 11px;border-radius:5px;cursor:pointer;font-size:12px}
+  button:hover{border-color:var(--pink-dim);background:#241a30}
+  button.primary{background:var(--pink-dim);border-color:var(--pink);color:#fff}
+  button.primary:hover{background:var(--pink)}
+  .main{flex:1;display:grid;grid-template-columns:230px 1fr 290px;overflow:hidden}
+  .col{overflow-y:auto;height:100%}
+  .palette{background:var(--panel);border-right:1px solid var(--line);padding:10px}
+  .stage{display:flex;align-items:center;justify-content:center;position:relative;
+         background:
+           repeating-linear-gradient(45deg,#0c0a12 0 12px,#0e0b16 12px 24px);overflow:auto}
+  .inspector{background:var(--panel);border-left:1px solid var(--line);padding:10px}
+  h2{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);
+     margin:14px 0 6px}
+  h2:first-child{margin-top:0}
+  .add-row{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px}
+  .add-row button{width:100%}
+  .cat-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+  .cat-tabs button{padding:3px 7px;font-size:11px}
+  .cat-tabs button.active{border-color:var(--pink);color:var(--pink)}
+  .elem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .elem{background:#0e0b16;border:1px solid var(--line);border-radius:4px;padding:4px;
+        cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;
+        aspect-ratio:1;justify-content:center}
+  .elem:hover{border-color:var(--pink)}
+  .elem img{max-width:100%;max-height:34px;image-rendering:pixelated}
+  .elem span{font-size:8px;color:var(--muted);text-align:center;word-break:break-all;line-height:1.1}
+  /* tree */
+  .tree{font-size:12px}
+  .node{padding:3px 6px;border-radius:4px;cursor:pointer;display:flex;align-items:center;gap:5px;
+        border:1px solid transparent}
+  .node:hover{background:#1c1526}
+  .node.sel{background:#241a30;border-color:var(--pink-dim)}
+  .node .tag{color:var(--pink)}
+  .node .del{margin-left:auto;color:var(--muted);opacity:0;font-size:14px}
+  .node:hover .del{opacity:1}
+  .node .del:hover{color:#ff5577}
+  /* drag & drop */
+  .node[draggable=true]{cursor:grab}
+  .node.dragging{opacity:.4}
+  .node.drop-into{background:#2a1d3a;border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink)}
+  .node.drop-before{box-shadow:0 -2px 0 var(--pink)}
+  .node.drop-after{box-shadow:0 2px 0 var(--pink)}
+  /* props */
+  .prop{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center;margin-bottom:6px}
+  .prop label{color:var(--muted);font-size:11px}
+  .prop input,.prop select{width:100%;background:#0e0b16;border:1px solid var(--line);
+        color:var(--text);padding:4px 6px;border-radius:4px;font-size:12px}
+  .prop input[type=color]{padding:1px;height:26px}
+  .prop input[type=range]{padding:0}
+  .hint{color:var(--muted);font-size:11px;margin:8px 0;line-height:1.5}
+  /* preview render */
+  #panel{position:relative}
+  .pv{display:flex}
+  .pv-col{flex-direction:column}
+  .pv-row{flex-direction:row}
+  .pv-box{position:relative;display:block}
+  .pv-box>*{position:absolute}
+  .pv-text{white-space:nowrap;text-shadow:1px 1px 0 #000;font-family:"Courier New",monospace;letter-spacing:.5px}
+  .pv-img{image-rendering:pixelated}
+  .pv-bar{background:#0e0b16;border:1px solid var(--pink-dim);position:relative;overflow:hidden}
+  .pv-bar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--pink),#ff7);}
+  .pv-slot{image-rendering:pixelated;background:#0e0b1688;border:1px solid #ffffff22}
+  .pv-btn{background:#1c1526cc;border:1px solid var(--pink-dim);padding:4px 10px;border-radius:3px;
+          text-shadow:1px 1px 0 #000}
+  .sel-outline{outline:1px dashed var(--pink);outline-offset:1px}
+  .approx-note{position:absolute;left:8px;bottom:6px;font-size:10px;color:var(--muted);
+          background:#0a0810cc;padding:2px 7px;border-radius:4px;pointer-events:none;z-index:5}
+  textarea{width:100%;height:160px;background:#0e0b16;border:1px solid var(--line);color:var(--text);
+           font:11px/1.4 monospace;padding:8px;border-radius:5px;resize:vertical}
+  .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}
+  .modal.show{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--pink-dim);border-radius:8px;
+              padding:16px;width:560px;max-width:90vw}
+</style>
+</head>
+<body>
+<header>
+  <h1>ScryUI</h1>
+  <span style="color:var(--muted)">конструктор меню</span>
+  <div class="sp"></div>
+  <label style="color:var(--muted)">W</label>
+  <input id="scrW" type="number" value="200" style="width:64px;background:#0e0b16;border:1px solid var(--line);color:#fff;padding:4px;border-radius:4px">
+  <label style="color:var(--muted)">H</label>
+  <input id="scrH" type="number" value="180" style="width:64px;background:#0e0b16;border:1px solid var(--line);color:#fff;padding:4px;border-radius:4px">
+  <button id="btnUndo" onclick="undo()" title="Отменить (Ctrl+Z)">↶</button>
+  <button id="btnRedo" onclick="redo()" title="Повторить (Ctrl+Y)">↷</button>
+  <button onclick="resetAll()" title="Сбросить к демо">Сброс</button>
+  <button onclick="showImport()">Импорт XML</button>
+  <button class="primary" onclick="showExport()">Экспорт XML</button>
+</header>
+
+<div class="main">
+  <!-- palette -->
+  <div class="col palette">
+    <h2>Добавить контейнер/виджет</h2>
+    <div class="add-row">
+      <button onclick="addNode('column')">+ column</button>
+      <button onclick="addNode('row')">+ row</button>
+      <button onclick="addNode('box')">+ box</button>
+      <button onclick="addNode('text')">+ text</button>
+      <button onclick="addNode('bar')">+ bar</button>
+      <button onclick="addNode('slot')">+ slot</button>
+      <button onclick="addNode('button')">+ button</button>
+      <button onclick="addNode('image')">+ image</button>
+    </div>
+    <h2>Каталог элементов</h2>
+    <div class="cat-tabs" id="catTabs"></div>
+    <div class="elem-grid" id="elemGrid"></div>
+  </div>
+
+  <!-- stage -->
+  <div class="col stage" id="stage">
+    <div id="backdrop"><div id="panel"></div></div>
+    <div class="approx-note">превью — приближение; в игре блюр/свечение/шрифт отрисует движок</div>
+  </div>
+
+  <!-- inspector -->
+  <div class="col inspector">
+    <h2>Фон (backdrop)</h2>
+    <div class="prop"><label>Блюр</label><input id="bdBlur" type="range" min="0" max="1" step="0.05" value="0.6" oninput="render();commitDebounced()"></div>
+    <div class="prop"><label>Цвет свечения</label><input id="bdGlow" type="color" value="#ff2d95" oninput="render();commitDebounced()"></div>
+    <div class="prop"><label>Сила свечения</label><input id="bdGlowA" type="range" min="0" max="1" step="0.05" value="0.35" oninput="render();commitDebounced()"></div>
+
+    <h2>Дерево</h2>
+    <div class="tree" id="tree"></div>
+
+    <h2>Свойства</h2>
+    <div id="props"><div class="hint">Выбери узел в дереве.</div></div>
+  </div>
+</div>
+
+<div class="modal" id="exportModal">
+  <div class="box">
+    <h2 style="margin-top:0">Экспорт XML</h2>
+    <div class="hint">Сохрани как <code>screen.xml</code> в <code>assets/scryui/ui_kit/examples/</code>. В игре читается <code>ScreenXmlParser</code>.</div>
+    <textarea id="xmlOut" spellcheck="false"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="primary" onclick="copyXml()">Копировать</button>
+      <button onclick="downloadXml()">Скачать .xml</button>
+      <button onclick="hideExport()" style="margin-left:auto">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="importModal">
+  <div class="box">
+    <h2 style="margin-top:0">Импорт XML</h2>
+    <div class="hint">Вставь XML экрана (формат экспорта / <code>ScreenXmlParser</code>) и нажми «Загрузить». Текущее дерево будет заменено.</div>
+    <textarea id="xmlIn" spellcheck="false" placeholder="<screen ...>&#10;  ...&#10;</screen>"></textarea>
+    <div id="importErr" class="hint" style="color:#ff5577;display:none"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="primary" onclick="doImport()">Загрузить</button>
+      <button onclick="hideImport()" style="margin-left:auto">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+//---- model ----
+let catalog={elements:[],bars:[],categories:[]};
+let activeCat=null;
+let uid=1;
+// root screen tree: a panel containing children
+let model={type:'panel',id:0,props:{padding:10,background:'#E008060F',opacity:1,align:'center'},children:[]};
+let selected=null;
+
+//---- persistence + history ----
+const LS_KEY='scryui.editor.state.v1';
+let history=[], hpos=-1, _debounce=null, _restoring=false;
+
+// Capture the whole editor state (tree + screen size + backdrop) as a plain object.
+function serialize(){
+  return {
+    uid, model,
+    scrW:+document.getElementById('scrW').value,
+    scrH:+document.getElementById('scrH').value,
+    bdBlur:+document.getElementById('bdBlur').value,
+    bdGlow:document.getElementById('bdGlow').value,
+    bdGlowA:+document.getElementById('bdGlowA').value
+  };
+}
+// Replace the whole editor state from a serialized object (keeps selection by id).
+function applyState(st){
+  _restoring=true;
+  const selId=selected?selected.id:null;
+  model=st.model; uid=st.uid||nextUid(model);
+  document.getElementById('scrW').value=st.scrW!=null?st.scrW:200;
+  document.getElementById('scrH').value=st.scrH!=null?st.scrH:180;
+  document.getElementById('bdBlur').value=st.bdBlur!=null?st.bdBlur:0.6;
+  document.getElementById('bdGlow').value=st.bdGlow||'#ff2d95';
+  document.getElementById('bdGlowA').value=st.bdGlowA!=null?st.bdGlowA:0.35;
+  selected=selId!=null?findById(model,selId):null;
+  renderTree();renderProps();render();
+  _restoring=false;
+}
+function nextUid(node){let m=node.id||0;(node.children||[]).forEach(c=>{m=Math.max(m,nextUid(c))});return m+1;}
+function findById(node,id){if(node.id===id)return node;for(const c of(node.children||[])){const f=findById(c,id);if(f)return f;}return null;}
+
+// Push the current state onto the undo stack and autosave. Call after every edit.
+function commit(){
+  if(_restoring)return;
+  const snap=JSON.stringify(serialize());
+  if(history[hpos]===snap)return;          // no real change
+  history=history.slice(0,hpos+1);
+  history.push(snap); hpos=history.length-1;
+  if(history.length>100){history.shift();hpos--;}
+  try{localStorage.setItem(LS_KEY,snap);}catch(e){}
+  updateHistButtons();
+}
+// Debounced commit for sliders / continuous typing.
+function commitDebounced(){clearTimeout(_debounce);_debounce=setTimeout(commit,350);}
+function undo(){if(hpos>0){hpos--;applyState(JSON.parse(history[hpos]));persistCurrent();updateHistButtons();}}
+function redo(){if(hpos<history.length-1){hpos++;applyState(JSON.parse(history[hpos]));persistCurrent();updateHistButtons();}}
+function persistCurrent(){try{localStorage.setItem(LS_KEY,history[hpos]);}catch(e){}}
+function updateHistButtons(){
+  document.getElementById('btnUndo').disabled=hpos<=0;
+  document.getElementById('btnRedo').disabled=hpos>=history.length-1;
+}
+function resetAll(){
+  if(!confirm('Сбросить экран к демо? Текущая работа будет потеряна.'))return;
+  try{localStorage.removeItem(LS_KEY);}catch(e){}
+  history=[];hpos=-1;seedDemo();commit();
+}
+
+const DEFAULTS={
+  column:{props:{gap:8,align:'center'},children:[]},
+  row:{props:{gap:6,align:'center'},children:[]},
+  box:{props:{align:'center'},children:[]},
+  text:{props:{content:'Текст',color:'#FFFFFFFF',scale:1,shadow:true}},
+  bar:{props:{element:'energy',width:129,height:5,progress:0.7,direction:'L2R'}},
+  slot:{props:{kind:'default',size:18}},
+  button:{props:{label:'КНОПКА',color:'#FF2D95',action:'confirm'}},
+  image:{props:{element:'elements/arrow',w:16,h:16,tint:'#FFFFFFFF'}}
+};
+const CONTAINERS=['panel','column','row','box'];
+
+//---- load catalog ----
+fetch('ui_kit.catalog.json').then(r=>r.json()).then(d=>{
+  catalog=d; activeCat=d.categories[0]; buildCatTabs(); buildElemGrid();
+  render();   // re-render preview now that slot/image textures can resolve
+}).catch(()=>{
+  document.getElementById('elemGrid').innerHTML='<div class="hint">ui_kit.catalog.json не найден — открой через локальный сервер из папки ui_kit/.</div>';
+});
+
+function buildCatTabs(){
+  const t=document.getElementById('catTabs'); t.innerHTML='';
+  catalog.categories.filter(c=>c!=='screen_mask').forEach(c=>{
+    const b=document.createElement('button'); b.textContent=c;
+    if(c===activeCat)b.className='active';
+    b.onclick=()=>{activeCat=c;buildCatTabs();buildElemGrid()};
+    t.appendChild(b);
+  });
+}
+function buildElemGrid(){
+  const g=document.getElementById('elemGrid'); g.innerHTML='';
+  catalog.elements.filter(e=>e.category===activeCat).forEach(e=>{
+    const d=document.createElement('div'); d.className='elem';
+    d.title=e.name+' (клик: вставить image)';
+    d.innerHTML=`<img src="${e.path}" loading="lazy"><span>${e.name.split('/').pop()}</span>`;
+    d.onclick=()=>insertImage(e.name);
+    g.appendChild(d);
+  });
+}
+function insertImage(name){
+  const parent=(selected&&CONTAINERS.includes(selected.type))?selected:model;
+  const n={type:'image',id:uid++,props:{element:name,w:16,h:16,tint:'#FFFFFFFF'}};
+  parent.children=parent.children||[]; parent.children.push(n);
+  selected=n; renderTree(); render(); renderProps(); commit();
+}
+
+//---- tree ops ----
+function addNode(type){
+  const parent=(selected&&CONTAINERS.includes(selected.type))?selected:model;
+  const def=JSON.parse(JSON.stringify(DEFAULTS[type]));
+  const n={type,id:uid++,props:def.props}; if(def.children)n.children=def.children;
+  parent.children=parent.children||[]; parent.children.push(n);
+  selected=n; renderTree(); render(); renderProps(); commit();
+}
+function delNode(node,ev){
+  ev.stopPropagation();
+  if(node===model)return;
+  removeFrom(model,node);
+  if(selected===node)selected=null;
+  renderTree(); render(); renderProps(); commit();
+}
+function removeFrom(parent,node){
+  if(!parent.children)return false;
+  const i=parent.children.indexOf(node);
+  if(i>=0){parent.children.splice(i,1);return true;}
+  return parent.children.some(c=>removeFrom(c,node));
+}
+
+//---- tree render ----
+function renderTree(){
+  const t=document.getElementById('tree'); t.innerHTML='';
+  t.appendChild(treeRow(model,0));
+}
+function treeRow(node,depth){
+  const wrap=document.createElement('div');
+  const row=document.createElement('div');
+  row.className='node'+(node===selected?' sel':'');
+  row.style.marginLeft=(depth*12)+'px';
+  const label=node.props.content||node.props.label||node.props.element||'';
+  row.innerHTML=`<span class="tag">${node.type}</span> <span style="color:var(--muted)">${(''+label).slice(0,14)}</span>`;
+  if(node!==model){
+    const del=document.createElement('span'); del.className='del'; del.textContent='×';
+    del.onclick=(e)=>delNode(node,e); row.appendChild(del);
+    row.draggable=true;
+  }
+  row.onclick=()=>{selected=node;renderTree();renderProps();render()};
+  wireDnD(row,node);
+  wrap.appendChild(row);
+  (node.children||[]).forEach(c=>wrap.appendChild(treeRow(c,depth+1)));
+  return wrap;
+}
+
+//---- drag & drop (reorder / reparent) ----
+let dragNode=null;
+function wireDnD(row,node){
+  row.addEventListener('dragstart',e=>{
+    if(node===model){e.preventDefault();return;}
+    dragNode=node; row.classList.add('dragging');
+    e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',String(node.id));
+  });
+  row.addEventListener('dragend',()=>{dragNode=null;clearDropMarks();renderTree();});
+  row.addEventListener('dragover',e=>{
+    if(!dragNode||dragNode===node)return;
+    if(isAncestor(dragNode,node))return;          // can't drop into own subtree
+    e.preventDefault(); e.dataTransfer.dropEffect='move';
+    clearDropMarks();
+    const z=dropZone(e,row,node);
+    row.classList.add(z==='into'?'drop-into':z==='before'?'drop-before':'drop-after');
+  });
+  row.addEventListener('dragleave',()=>row.classList.remove('drop-into','drop-before','drop-after'));
+  row.addEventListener('drop',e=>{
+    e.preventDefault(); e.stopPropagation();
+    if(!dragNode||dragNode===node||isAncestor(dragNode,node)){clearDropMarks();return;}
+    const z=dropZone(e,row,node);
+    moveNode(dragNode,node,z);
+    dragNode=null; clearDropMarks();
+    renderTree();render();renderProps();commit();
+  });
+}
+// Decide drop position: containers get a middle "into" band; edges = before/after.
+function dropZone(e,row,node){
+  const r=row.getBoundingClientRect();
+  const rel=(e.clientY-r.top)/r.height;
+  if(CONTAINERS.includes(node.type)){
+    if(rel<0.28)return'before';
+    if(rel>0.72)return'after';
+    return'into';
+  }
+  return rel<0.5?'before':'after';
+}
+function clearDropMarks(){document.querySelectorAll('.node').forEach(n=>n.classList.remove('drop-into','drop-before','drop-after'));}
+function isAncestor(a,b){if(a===b)return true;return(a.children||[]).some(c=>isAncestor(c,b));}
+function parentOf(root,node){if((root.children||[]).indexOf(node)>=0)return root;for(const c of(root.children||[])){const p=parentOf(c,node);if(p)return p;}return null;}
+function moveNode(src,target,zone){
+  const sp=parentOf(model,src); if(!sp)return;
+  sp.children.splice(sp.children.indexOf(src),1);
+  if(zone==='into'){
+    target.children=target.children||[]; target.children.push(src);
+  }else{
+    const tp=parentOf(model,target); if(!tp){ // target is root: drop inside it
+      model.children=model.children||[]; model.children.push(src); return;
+    }
+    let i=tp.children.indexOf(target);
+    if(zone==='after')i++;
+    tp.children.splice(i,0,src);
+  }
+}
+
+//---- props ----
+function renderProps(){
+  const p=document.getElementById('props');
+  if(!selected){p.innerHTML='<div class="hint">Выбери узел в дереве.</div>';return;}
+  const s=selected; p.innerHTML='';
+  const add=(key,type,opts)=>{
+    const row=document.createElement('div');row.className='prop';
+    const lab=document.createElement('label');lab.textContent=key;row.appendChild(lab);
+    let inp;
+    if(type==='select'){inp=document.createElement('select');opts.forEach(o=>{const op=document.createElement('option');op.value=o;op.textContent=o;inp.appendChild(op)});}
+    else{inp=document.createElement('input');inp.type=type;}
+    if(type==='checkbox')inp.checked=!!s.props[key]; else inp.value=s.props[key]!==undefined?s.props[key]:'';
+    if(type==='range'){inp.min=opts[0];inp.max=opts[1];inp.step=opts[2];}
+    inp.oninput=()=>{s.props[key]=(type==='checkbox')?inp.checked:(type==='number'||type==='range')?parseFloat(inp.value):inp.value;render();renderTree();commitDebounced();};
+    row.appendChild(inp);p.appendChild(row);
+  };
+  if(CONTAINERS.includes(s.type)){
+    if(s.type!=='box'){add('gap','number');}
+    add('align','select',['topleft','topcenter','topright','centerleft','center','centerright','bottomleft','bottomcenter','bottomright']);
+    if(s.type!=='box'){add('arrange','select',['start','center','end','spacebetween','spacearound','spaceevenly']);}
+  }
+  if(s.type==='panel'){add('theme','select',['none','decorative','industrialization','miscellaneous']);add('padding','number');add('background','text');add('opacity','range',[0,1,0.05]);add('blur','range',[0,1,0.05]);}
+  if(s.type==='text'){add('content','text');add('color','text');add('scale','number');add('shadow','checkbox');}
+  if(s.type==='bar'){add('element','select',catalog.bars);add('width','number');add('height','number');add('progress','range',[0,1,0.05]);add('direction','select',['L2R','R2L','B2T','T2B']);}
+  if(s.type==='slot'){add('kind','select',['default','red','green']);add('size','number');}
+  if(s.type==='button'){add('label','text');add('color','text');add('action','text');}
+  if(s.type==='image'){add('element','text');add('w','number');add('h','number');add('tint','text');}
+}
+
+//---- preview render ----
+function argbToCss(hex){
+  // #AARRGGBB or #RRGGBB → rgba()
+  let h=hex.replace('#','');
+  if(h.length===8){const a=parseInt(h.slice(0,2),16)/255,r=parseInt(h.slice(2,4),16),g=parseInt(h.slice(4,6),16),b=parseInt(h.slice(6,8),16);return `rgba(${r},${g},${b},${a.toFixed(3)})`;}
+  if(h.length===6){const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return `rgb(${r},${g},${b})`;}
+  return hex;
+}
+function render(){
+  const W=+document.getElementById('scrW').value, H=+document.getElementById('scrH').value;
+  const bd=document.getElementById('backdrop');
+  const blur=+document.getElementById('bdBlur').value;
+  const glow=document.getElementById('bdGlow').value;
+  const glowA=+document.getElementById('bdGlowA').value;
+  // backdrop: a blurred checker layer (real blur) + pink radial glow on top.
+  // blur 0..1 → 0..6px gaussian, matching the engine's backdrop blur intensity.
+  const blurPx=(blur*6).toFixed(1);
+  bd.style.cssText=`padding:40px;border-radius:8px;position:relative;isolation:isolate;`+
+    `background:repeating-linear-gradient(45deg,#0c0a12 0 12px,#0e0b16 12px 24px);`;
+  let layer=document.getElementById('bdBlurLayer');
+  if(!layer){layer=document.createElement('div');layer.id='bdBlurLayer';bd.insertBefore(layer,bd.firstChild);}
+  layer.style.cssText=`position:absolute;inset:0;border-radius:8px;z-index:0;pointer-events:none;`+
+    `background:radial-gradient(circle at 50% 45%, ${hexA(glow,glowA)} 0%, transparent 60%),`+
+    `repeating-linear-gradient(45deg,#0c0a12 0 12px,#0e0b16 12px 24px);`+
+    `filter:blur(${blurPx}px);`;
+  const panel=document.getElementById('panel');
+  panel.style.position='relative'; panel.style.zIndex='1';
+  panel.style.width=W*2+'px'; panel.style.minHeight=H*2+'px';
+  panel.innerHTML=''; panel.appendChild(renderNode(model));
+}
+function hexA(hex,a){const h=hex.replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return `rgba(${r},${g},${b},${a})`;}
+
+function renderNode(node){
+  const SC=2; // preview scale (logical px → screen px)
+  let el;
+  const P=node.props;
+  if(CONTAINERS.includes(node.type)){
+    el=document.createElement('div');
+    if(node.type==='box'){
+      // Box stacks children in the same space (z-order = child order), like the engine.
+      el.className='pv pv-box';
+      (node.children||[]).forEach(c=>{
+        const ch=renderNode(c);
+        ch.style.position='absolute';
+        boxPlace(ch,P.align);
+        el.appendChild(ch);
+      });
+    }else{
+      el.className='pv '+(node.type==='row'?'pv-row':'pv-col');
+      el.style.gap=((P.gap||0)*SC)+'px';
+      el.style.alignItems=crossCss(P.align);
+      el.style.justifyContent=arrangeCss(P.arrange);
+      if(node.type==='panel'){
+        el.style.padding=((P.padding||0)*SC)+'px';
+        if(P.background)el.style.background=argbToCss(P.background);
+        el.style.opacity=P.opacity!==undefined?P.opacity:1;
+        el.style.borderRadius='4px';
+        // Nine-slice theme: approximate the frame with a tiled border-image so
+        // the preview hints at the in-game NineSlice frame.
+        if(P.theme&&P.theme!=='none'){
+          const corner=catalog.elements.find(e=>e.name==='container/'+P.theme+'/frame/corner');
+          if(corner){
+            const b=10*SC; // corner sprites are 10px
+            el.style.padding=Math.max((P.padding||0)*SC,b)+'px';
+            el.style.borderImage=`url("${corner.path}") 10 round`;
+            el.style.borderWidth=b+'px';
+            el.style.borderStyle='solid';
+            el.style.imageRendering='pixelated';
+            el.style.borderRadius='0';
+          }
+        }
+      }
+      (node.children||[]).forEach(c=>el.appendChild(renderNode(c)));
+    }
+  } else if(node.type==='text'){
+    el=document.createElement('div');el.className='pv-text';
+    el.textContent=P.content||'';
+    el.style.color=argbToCss(P.color||'#FFFFFFFF');
+    el.style.fontSize=(8*(P.scale||1)*SC)+'px';
+    el.style.fontWeight='600';
+    if(P.shadow===false)el.style.textShadow='none';
+  } else if(node.type==='image'){
+    el=document.createElement('img');el.className='pv-img';
+    const item=catalog.elements.find(e=>e.name===P.element);
+    el.src=item?item.path:'';
+    el.style.width=((P.w||16)*SC)+'px';el.style.height=((P.h||16)*SC)+'px';
+  } else if(node.type==='bar'){
+    el=document.createElement('div');el.className='pv-bar';
+    el.style.width=((P.width||129)*SC)+'px';el.style.height=((P.height||5)*SC*1.4)+'px';
+    const fill=document.createElement('i');
+    const prog=(P.progress||0)*100;
+    const dir=P.direction||'L2R';
+    // Match the engine's fill direction.
+    if(dir==='L2R'){fill.style.cssText='left:0;top:0;bottom:0;width:'+prog+'%';}
+    else if(dir==='R2L'){fill.style.cssText='right:0;top:0;bottom:0;left:auto;width:'+prog+'%';}
+    else if(dir==='B2T'){fill.style.cssText='left:0;right:0;bottom:0;top:auto;height:'+prog+'%;background:linear-gradient(0deg,var(--pink),#ff7)';}
+    else if(dir==='T2B'){fill.style.cssText='left:0;right:0;top:0;height:'+prog+'%;background:linear-gradient(180deg,var(--pink),#ff7)';}
+    el.appendChild(fill);
+  } else if(node.type==='slot'){
+    // Use the real slot texture from the atlas (default/red/green) when available.
+    const kind=P.kind||'default';
+    const regName='ui/container/slot'+(kind==='default'?'':'_'+kind)+'/default';
+    const item=catalog.elements.find(e=>e.name===regName)
+            || catalog.elements.find(e=>e.name==='ui/container/slot/default');
+    if(item){
+      el=document.createElement('img');el.className='pv-img';el.src=item.path;
+    }else{
+      el=document.createElement('div');el.className='pv-slot';
+    }
+    el.style.width=((P.size||18)*SC)+'px';el.style.height=((P.size||18)*SC)+'px';
+  } else if(node.type==='button'){
+    el=document.createElement('div');el.className='pv-btn';
+    el.textContent=P.label||'';el.style.color=argbToCss(P.color||'#FFFFFFFF');
+    el.style.fontSize=(8*SC)+'px';
+  } else {el=document.createElement('div');}
+  if(node===selected)el.classList.add('sel-outline');
+  el.style.cursor='pointer';
+  el.onclick=(e)=>{e.stopPropagation();selected=node;renderTree();renderProps();render();};
+  return el;
+}
+function crossCss(a){if(!a)return'flex-start';if(a.includes('center'))return'center';if(a.includes('right')||a.includes('bottom'))return'flex-end';return'flex-start';}
+function arrangeCss(a){return{center:'center',end:'flex-end',spacebetween:'space-between',spacearound:'space-around',spaceevenly:'space-evenly'}[a]||'flex-start';}
+// Absolute placement of a child inside a Box, matching the engine's Alignment.
+function boxPlace(ch,align){
+  align=align||'topleft';
+  const h=align.includes('center')&&!align.includes('top')&&!align.includes('bottom')?'center'
+        :(align.includes('left')?'left':align.includes('right')?'right':align==='center'||align.includes('center')?'center':'left');
+  const vy=align.includes('top')?'top':align.includes('bottom')?'bottom':'mid';
+  const hx=align.includes('left')?'left':align.includes('right')?'right':'mid';
+  ch.style.left=hx==='left'?'0':hx==='right'?'auto':'50%';
+  ch.style.right=hx==='right'?'0':'auto';
+  ch.style.top=vy==='top'?'0':vy==='bottom'?'auto':'50%';
+  ch.style.bottom=vy==='bottom'?'0':'auto';
+  let tx=hx==='mid'?'-50%':'0', ty=vy==='mid'?'-50%':'0';
+  ch.style.transform=`translate(${tx},${ty})`;
+}
+
+//---- XML export ----
+function esc(s){return(''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function nodeToXml(node,ind){
+  const P=node.props,pad='  '.repeat(ind);
+  const attrs=[];
+  const push=(k,v)=>{if(v!==undefined&&v!==''&&v!==null)attrs.push(`${k}="${esc(v)}"`);};
+  if(node.type==='panel'){if(P.theme&&P.theme!=='none')push('theme',P.theme);push('padding',P.padding);push('background',P.background);push('opacity',P.opacity);if(P.blur)push('blur',P.blur);push('align',P.align);}
+  if(node.type==='column'||node.type==='row'){push('gap',P.gap);push('align',P.align);if(P.arrange&&P.arrange!=='start')push('arrange',P.arrange);}
+  if(node.type==='box'){push('align',P.align);}
+  if(node.type==='text'){push('content',P.content);push('color',P.color);push('scale',P.scale);push('shadow',P.shadow);}
+  if(node.type==='bar'){push('element',P.element);push('width',P.width);push('height',P.height);push('progress',P.progress);push('direction',P.direction);}
+  if(node.type==='slot'){push('kind',P.kind);push('size',P.size);}
+  if(node.type==='button'){push('label',P.label);push('color',P.color);push('action',P.action);}
+  if(node.type==='image'){push('element',P.element);push('size',(P.w||16)+','+(P.h||16));push('tint',P.tint);}
+  const a=attrs.length?' '+attrs.join(' '):'';
+  const kids=node.children||[];
+  if(kids.length===0)return `${pad}<${node.type}${a}/>`;
+  return `${pad}<${node.type}${a}>\n`+kids.map(c=>nodeToXml(c,ind+1)).join('\n')+`\n${pad}</${node.type}>`;
+}
+function buildXml(){
+  const W=+document.getElementById('scrW').value,H=+document.getElementById('scrH').value;
+  const blur=+document.getElementById('bdBlur').value;
+  const glow=document.getElementById('bdGlow').value.toUpperCase();
+  const glowA=+document.getElementById('bdGlowA').value;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n`+
+    `<screen width="${W}" height="${H}">\n`+
+    `  <backdrop blur="${blur}" glow="${glow}" glowAlpha="${glowA}"/>\n`+
+    nodeToXml(model,1)+`\n</screen>\n`;
+}
+function showExport(){document.getElementById('xmlOut').value=buildXml();document.getElementById('exportModal').classList.add('show');}
+function hideExport(){document.getElementById('exportModal').classList.remove('show');}
+function copyXml(){const t=document.getElementById('xmlOut');t.select();document.execCommand('copy');}
+function downloadXml(){const blob=new Blob([buildXml()],{type:'text/xml'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='screen.xml';a.click();}
+
+//---- XML import (reverse of buildXml) ----
+function showImport(){document.getElementById('xmlIn').value='';document.getElementById('importErr').style.display='none';document.getElementById('importModal').classList.add('show');}
+function hideImport(){document.getElementById('importModal').classList.remove('show');}
+function doImport(){
+  const txt=document.getElementById('xmlIn').value.trim();
+  const errBox=document.getElementById('importErr');
+  if(!txt){errBox.textContent='Вставь XML.';errBox.style.display='block';return;}
+  try{
+    const doc=new DOMParser().parseFromString(txt,'application/xml');
+    const perr=doc.querySelector('parsererror');
+    if(perr)throw new Error('некорректный XML');
+    const screen=doc.documentElement;
+    if(screen.tagName!=='screen')throw new Error('корневой тег должен быть <screen>');
+    // screen size
+    document.getElementById('scrW').value=+screen.getAttribute('width')||200;
+    document.getElementById('scrH').value=+screen.getAttribute('height')||180;
+    // backdrop + root
+    let root=null;
+    for(const el of Array.from(screen.children)){
+      if(el.tagName==='backdrop'){
+        document.getElementById('bdBlur').value=parseFloat(el.getAttribute('blur'))||0;
+        document.getElementById('bdGlow').value=normHex(el.getAttribute('glow'))||'#ff2d95';
+        document.getElementById('bdGlowA').value=parseFloat(el.getAttribute('glowAlpha'))||0;
+      }else if(!root){root=el;}
+    }
+    if(!root)throw new Error('нет корневого узла внутри <screen>');
+    uid=1;
+    model=xmlToNode(root);
+    selected=null;
+    hideImport();
+    renderTree();renderProps();render();commit();
+  }catch(e){
+    errBox.textContent='Ошибка: '+e.message;errBox.style.display='block';
+  }
+}
+// Build a model node from an XML element (inverse of nodeToXml).
+function xmlToNode(el){
+  const type=el.tagName;
+  const A=n=>el.getAttribute(n);
+  const props={};
+  const num=(n,d)=>{const v=A(n);return v==null?d:parseFloat(v);};
+  const str=(n,d)=>{const v=A(n);return v==null?d:v;};
+  const bool=(n,d)=>{const v=A(n);return v==null?d:(v==='true');};
+  if(type==='panel'){props.theme=str('theme','none');props.padding=num('padding',10);props.background=str('background','#E008060F');props.opacity=num('opacity',1);if(A('blur')!=null)props.blur=num('blur');props.align=str('align','center');}
+  else if(type==='column'||type==='row'){props.gap=num('gap',0);props.align=str('align','start');props.arrange=str('arrange','start');}
+  else if(type==='box'){props.align=str('align','topleft');}
+  else if(type==='text'){props.content=str('content','');props.color=str('color','#FFFFFFFF');props.scale=num('scale',1);props.shadow=bool('shadow',true);}
+  else if(type==='bar'){props.element=str('element','energy');props.width=num('width',129);props.height=num('height',5);props.progress=num('progress',0);props.direction=str('direction','L2R');}
+  else if(type==='slot'){props.kind=str('kind','default');props.size=num('size',18);}
+  else if(type==='button'){props.label=str('label','');props.color=str('color','#FFFFFFFF');props.action=str('action','');}
+  else if(type==='image'){props.element=str('element','');const sz=str('size','16,16').split(',');props.w=parseFloat(sz[0])||16;props.h=parseFloat(sz[1])||16;props.tint=str('tint','#FFFFFFFF');}
+  const node={type,id:uid++,props};
+  const kids=Array.from(el.children).map(xmlToNode);
+  if(kids.length)node.children=kids;
+  return node;
+}
+function normHex(h){if(!h)return null;h=h.trim();if(h[0]!=='#')return null;
+  // accept #RRGGBB or #AARRGGBB → return #RRGGBB for the color input
+  if(h.length===9)return '#'+h.slice(3);
+  return h.slice(0,7);
+}
+
+document.getElementById('scrW').oninput=()=>{render();commitDebounced();};
+document.getElementById('scrH').oninput=()=>{render();commitDebounced();};
+
+// keyboard: Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) for undo/redo
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){e.preventDefault();undo();}
+  else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.key.toLowerCase()==='z'&&e.shiftKey))){e.preventDefault();redo();}
+});
+
+//---- seed demo ----
+function seedDemo(){
+  uid=1;
+  model={type:'panel',id:0,props:{padding:10,background:'#E008060F',opacity:1,align:'center'},children:[
+    {type:'text',id:uid++,props:{content:'ScryUI',color:'#FF2D95',scale:2,shadow:true}},
+    {type:'row',id:uid++,props:{gap:6,align:'center'},children:[
+      {type:'slot',id:uid++,props:{kind:'default',size:18}},
+      {type:'slot',id:uid++,props:{kind:'default',size:18}},
+      {type:'slot',id:uid++,props:{kind:'default',size:18}}
+    ]},
+    {type:'bar',id:uid++,props:{element:'energy',width:129,height:5,progress:0.7,direction:'L2R'}},
+    {type:'button',id:uid++,props:{label:'CONFIRM',color:'#FF2D95',action:'confirm'}}
+  ]};
+  document.getElementById('scrW').value=200;
+  document.getElementById('scrH').value=180;
+  document.getElementById('bdBlur').value=0.6;
+  document.getElementById('bdGlow').value='#ff2d95';
+  document.getElementById('bdGlowA').value=0.35;
+  selected=null;
+  renderTree();renderProps();render();
+}
+
+//---- init: restore autosaved state or seed the demo ----
+(function init(){
+  let restored=false;
+  try{
+    const saved=localStorage.getItem(LS_KEY);
+    if(saved){applyState(JSON.parse(saved));history=[saved];hpos=0;restored=true;}
+  }catch(e){/* fall through to demo */}
+  if(!restored){seedDemo();history=[JSON.stringify(serialize())];hpos=0;}
+  updateHistButtons();
+})();
+</script>
+</body>
+</html>

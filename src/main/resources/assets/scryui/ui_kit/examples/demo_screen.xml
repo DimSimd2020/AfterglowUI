@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ScryUI screen definition. This is what the HTML visual editor exports and the
+  in-game ScreenXmlParser reads back. Coordinates are in logical GUI pixels.
+
+  <screen>           root; width/height = panel size, anchored centered on the
+                     blurred + pink-glow backdrop.
+    backdrop         optional: blur strength + glow color/alpha behind the panel
+    <panel>          a framed container (nine-patch frame theme from ui_kit)
+      <column>/<row>/<box>   layout containers (arrangement, gap, align)
+      <text>         label (content, color, scale)
+      <image>        an atlas element by name (tint, size, sharpness)
+      <bar>          a progress/fill bar element from bar_assets atlas
+      <slot>         an inventory-slot graphic
+      <button>       labelled button
+-->
+<screen width="200" height="180">
+  <backdrop blur="0.6" glow="#FF2D95" glowAlpha="0.35"/>
+
+  <panel theme="decorative" padding="10" background="#E008060F" opacity="1.0">
+    <column gap="8" align="center">
+
+      <text content="ScryUI" color="#FF2D95" scale="2.0" shadow="true"/>
+
+      <row gap="6" align="center">
+        <image element="elements/arrow" size="16,16" tint="#FFFFFFFF"/>
+        <text content="Energy" color="#FFC0C0D0" scale="1.0"/>
+      </row>
+
+      <bar element="energy" width="129" height="5" progress="0.7" direction="L2R"/>
+
+      <row gap="4" align="center">
+        <slot kind="default"/>
+        <slot kind="default"/>
+        <slot kind="default"/>
+      </row>
+
+      <button label="CONFIRM" color="#FF2D95" action="confirm"/>
+
+    </column>
+  </panel>
+</screen>

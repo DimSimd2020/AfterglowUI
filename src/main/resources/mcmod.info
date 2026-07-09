@@ -1,0 +1,16 @@
+[
+{
+  "modid": "scryui",
+  "name": "ScryUI",
+  "description": "ScryUI magical-cybernetic HUD & container framework.",
+  "version": "1.0.0",
+  "mcversion": "1.7.10",
+  "url": "",
+  "updateUrl": "",
+  "authorList": ["Ivan"],
+  "credits": "",
+  "logoFile": "",
+  "screenshots": [],
+  "dependencies": []
+}
+]
